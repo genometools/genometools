@@ -179,9 +179,13 @@ static int math_max (lua_State *L) {
 
 
 static int math_random (lua_State *L) {
+#if defined(__OpenBSD__)
+  lua_Number r = erand48((unsigned short *)lua_touserdata(L, lua_upvalueindex(1)));
+#else
   /* the `%' avoids the (rare) case of r==1, and is needed also because on
      some systems (SunOS!) `rand()' may return a value larger than RAND_MAX */
   lua_Number r = (lua_Number)(rand()%RAND_MAX) / (lua_Number)RAND_MAX;
+#endif
   switch (lua_gettop(L)) {  /* check number of arguments */
     case 0: {  /* no arguments */
       lua_pushnumber(L, r);  /* Number between 0 and 1 */
@@ -207,7 +211,15 @@ static int math_random (lua_State *L) {
 
 
 static int math_randomseed (lua_State *L) {
+#if defined(__OpenBSD__)
+  unsigned int seed = luaL_checkint(L, 1);
+  unsigned short *state = (unsigned short *)lua_touserdata(L, lua_upvalueindex(1));
+  state[0] = 0x330e;
+  state[1] = (unsigned short)seed;
+  state[2] = (unsigned short)(seed >> 16);
+#else
   srand(luaL_checkint(L, 1));
+#endif
   return 0;
 }
 
@@ -234,8 +246,10 @@ static const luaL_Reg mathlib[] = {
   {"modf",   math_modf},
   {"pow",   math_pow},
   {"rad",   math_rad},
+#if !defined(__OpenBSD__)
   {"random",     math_random},
   {"randomseed", math_randomseed},
+#endif
   {"sinh",   math_sinh},
   {"sin",   math_sin},
   {"sqrt",  math_sqrt},
@@ -250,6 +264,16 @@ static const luaL_Reg mathlib[] = {
 */
 LUALIB_API int luaopen_math (lua_State *L) {
   luaL_register(L, LUA_MATHLIBNAME, mathlib);
+#if defined(__OpenBSD__)
+  {
+    static const luaL_Reg randomlib[] = {
+      {"random", math_random}, {"randomseed", math_randomseed}, {NULL, NULL}
+    };
+    size_t size = 3 * sizeof(unsigned short);
+    arc4random_buf(lua_newuserdata(L, size), size);
+    luaI_openlib(L, NULL, randomlib, 1);
+  }
+#endif
   lua_pushnumber(L, PI);
   lua_setfield(L, -2, "pi");
   lua_pushnumber(L, HUGE_VAL);

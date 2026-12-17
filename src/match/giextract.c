@@ -123,7 +123,7 @@ static GtUword remdupsfastakeyqueries(Fastakeyquery *fastakeyqueries,
           len = strlen(readptr->fastakey);
           storeptr->fastakey = gt_realloc(storeptr->fastakey,
                                           sizeof (char) * (len+1));
-          strcpy(storeptr->fastakey,readptr->fastakey);
+          memcpy(storeptr->fastakey, readptr->fastakey, len + 1);
         }
       }
     }

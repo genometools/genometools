@@ -21,6 +21,7 @@
 
 #include "core/array.h"
 #include "core/basename_api.h"
+#include "core/cstr_api.h"
 #include "core/encseq.h"
 #include "core/fa_api.h"
 #include "core/fileutils_api.h"
@@ -178,9 +179,7 @@ int gt_reads2twobit_add_library(GtReads2Twobit *r2t, const GtStr *libspec,
   gt_assert(r2t != NULL);
   gt_assert(libspec != NULL);
   gt_assert(gt_str_length(libspec) > 0);
-  libspec_copy = gt_malloc(sizeof (*libspec_copy) *
-      (gt_str_length(libspec) + 1UL));
-  (void)strcpy(libspec_copy, gt_str_get(libspec));
+  libspec_copy = gt_cstr_dup_nt(gt_str_get(libspec), gt_str_length(libspec));
   s1 = gt_splitter_new();
   gt_splitter_split(s1, libspec_copy, gt_str_length(libspec),
       GT_READS2TWOBIT_LIBSPECSEP);
@@ -207,9 +206,7 @@ int gt_reads2twobit_add_library(GtReads2Twobit *r2t, const GtStr *libspec,
       insertspec = gt_splitter_get_token(s1, 1UL);
     }
     s2 = gt_splitter_new();
-    insertspec_copy = gt_malloc(sizeof (*insertspec_copy) *
-        (strlen(insertspec) + 1UL));
-    (void)strcpy(insertspec_copy, insertspec);
+    insertspec_copy = gt_cstr_dup(insertspec);
     gt_splitter_split(s2, insertspec_copy, (GtUword)strlen(insertspec),
       GT_READS2TWOBIT_INSERTSEP);
     if (gt_splitter_size(s2) <= 2UL)

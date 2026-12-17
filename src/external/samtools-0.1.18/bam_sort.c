@@ -310,17 +310,19 @@ KSORT_INIT(sort, bam1_p, bam1_lt)
 
 static void sort_blocks(int n, int k, bam1_p *buf, const char *prefix, const bam_header_t *h, int is_stdout)
 {
-	char *name, mode[3];
+	char *name;
+	const char *mode;
+	size_t size = strlen(prefix) + 20;
 	int i;
 	bamFile fp;
 	ks_mergesort(sort, k, buf, 0);
-	name = (char*)calloc(strlen(prefix) + 20, 1);
+	name = (char*)calloc(size, 1);
 	if (n >= 0) {
-		sprintf(name, "%s.%.4d.bam", prefix, n);
-		strcpy(mode, "w1");
+		snprintf(name, size, "%s.%.4d.bam", prefix, n);
+		mode = "w1";
 	} else {
-		sprintf(name, "%s.bam", prefix);
-		strcpy(mode, "w");
+		snprintf(name, size, "%s.bam", prefix);
+		mode = "w";
 	}
 	fp = is_stdout? bam_dopen(fileno(stdout), mode) : bam_open(name, mode);
 	if (fp == 0) {
@@ -384,15 +386,16 @@ void bam_sort_core_ext(int is_by_qname, const char *fn, const char *prefix, size
 	if (n == 0) sort_blocks(-1, k, buf, prefix, header, is_stdout);
 	else { // then merge
 		char **fns, *fnout;
+		size_t size = strlen(prefix) + 20;
 		fprintf(stderr, "[bam_sort_core] merging from %d files...\n", n+1);
 		sort_blocks(n++, k, buf, prefix, header, 0);
-		fnout = (char*)calloc(strlen(prefix) + 20, 1);
-		if (is_stdout) sprintf(fnout, "-");
-		else sprintf(fnout, "%s.bam", prefix);
+		fnout = (char*)calloc(size, 1);
+		if (is_stdout) memcpy(fnout, "-", 2);
+		else snprintf(fnout, size, "%s.bam", prefix);
 		fns = (char**)calloc(n, sizeof(char*));
 		for (i = 0; i < n; ++i) {
-			fns[i] = (char*)calloc(strlen(prefix) + 20, 1);
-			sprintf(fns[i], "%s.%.4d.bam", prefix, i);
+			fns[i] = (char*)calloc(size, 1);
+			snprintf(fns[i], size, "%s.%.4d.bam", prefix, i);
 		}
 		bam_merge_core(is_by_qname, fnout, 0, n, fns, 0, 0);
 		free(fnout);

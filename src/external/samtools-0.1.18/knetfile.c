@@ -255,13 +255,13 @@ static int kftp_pasv_prep(knetFile *ftp)
 
 static int kftp_pasv_connect(knetFile *ftp)
 {
-	char host[80], port[10];
+	char host[80], port[16];
 	if (ftp->pasv_port == 0) {
 		fprintf(stderr, "[kftp_pasv_connect] kftp_pasv_prep() is not called before hand.\n");
 		return -1;
 	}
-	sprintf(host, "%d.%d.%d.%d", ftp->pasv_ip[0], ftp->pasv_ip[1], ftp->pasv_ip[2], ftp->pasv_ip[3]);
-	sprintf(port, "%d", ftp->pasv_port);
+	snprintf(host, sizeof(host), "%d.%d.%d.%d", ftp->pasv_ip[0], ftp->pasv_ip[1], ftp->pasv_ip[2], ftp->pasv_ip[3]);
+	snprintf(port, sizeof(port), "%d", ftp->pasv_port);
 	ftp->fd = socket_connect(host, port);
 	if (ftp->fd == -1) return -1;
 	return 0;
@@ -309,9 +309,9 @@ knetFile *kftp_parse_url(const char *fn, const char *mode)
 	if (strchr(mode, 'c')) fp->no_reconnect = 1;
 	strncpy(fp->host, fn + 6, l);
 	fp->retr = calloc(strlen(p) + 8, 1);
-	sprintf(fp->retr, "RETR %s\r\n", p);
+	snprintf(fp->retr, strlen(p) + 8, "RETR %s\r\n", p);
     fp->size_cmd = calloc(strlen(p) + 8, 1);
-    sprintf(fp->size_cmd, "SIZE %s\r\n", p);
+    snprintf(fp->size_cmd, strlen(p) + 8, "SIZE %s\r\n", p);
 	fp->seek_offset = 0;
 	return fp;
 }
@@ -342,9 +342,9 @@ int kftp_connect_file(knetFile *fp)
 	if (fp->offset>=0) {
 		char tmp[32];
 #ifndef _WIN32
-		sprintf(tmp, "REST %lld\r\n", (long long)fp->offset);
+		snprintf(tmp, sizeof(tmp), "REST %lld\r\n", (long long)fp->offset);
 #else
-		strcpy(tmp, "REST ");
+		memcpy(tmp, "REST ", sizeof("REST "));
 		int64tostr(tmp + 5, fp->offset);
 		strcat(tmp, "\r\n");
 #endif
@@ -409,10 +409,16 @@ int khttp_connect_file(knetFile *fp)
 	char *buf, *p;
 	if (fp->fd != -1) netclose(fp->fd);
 	fp->fd = socket_connect(fp->host, fp->port);
-	buf = calloc(0x10000, 1); // FIXME: I am lazy... But in principle, 64KB should be large enough.
-	l += sprintf(buf + l, "GET %s HTTP/1.0\r\nHost: %s\r\n", fp->path, fp->http_host);
-    l += sprintf(buf + l, "Range: bytes=%lld-\r\n", (long long)fp->offset);
-	l += sprintf(buf + l, "\r\n");
+	buf = calloc(0x10000, 1);
+	l = snprintf(buf, 0x10000, "GET %s HTTP/1.0\r\nHost: %s\r\n"
+	             "Range: bytes=%lld-\r\n\r\n", fp->path, fp->http_host,
+	             (long long)fp->offset);
+	if (l < 0 || l >= 0x10000) {
+		free(buf);
+		netclose(fp->fd);
+		fp->fd = -1;
+		return -1;
+	}
 	netwrite(fp->fd, buf, l);
 	l = 0;
 	while (netread(fp->fd, buf + l, 1)) { // read HTTP header; FIXME: bad efficiency

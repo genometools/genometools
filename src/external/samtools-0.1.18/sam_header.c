@@ -508,7 +508,7 @@ char *sam_header_write(const void *_header)
 {
 	const HeaderDict *header = (const HeaderDict*)_header;
     char *out = NULL;
-    int len=0, nout=0;
+    size_t len=0, nout=0;
     const list_t *hlines;
 
     // Calculate the length of the string to allocate
@@ -524,7 +524,7 @@ char *sam_header_write(const void *_header)
             HeaderTag *tag = tags->data;
             len += strlen(tag->value) + 1;                  // \t
             if ( tag->key[0]!=' ' || tag->key[1]!=' ' )
-                len += strlen(tag->value) + 3;              // XY:
+                len += 3;                                   // XY:
             tags = tags->next;
         }
         hlines = hlines->next;
@@ -537,20 +537,28 @@ char *sam_header_write(const void *_header)
     {
         HeaderLine *hline = hlines->data;
 
-        nout += sprintf(out+nout,"@%c%c",hline->type[0],hline->type[1]);
+        out[nout++] = '@';
+        out[nout++] = hline->type[0];
+        out[nout++] = hline->type[1];
 
         list_t *tags = hline->tags;
         while (tags)
         {
             HeaderTag *tag = tags->data;
-            nout += sprintf(out+nout,"\t");
+            size_t value_len = strlen(tag->value);
+            out[nout++] = '\t';
             if ( tag->key[0]!=' ' || tag->key[1]!=' ' )
-                nout += sprintf(out+nout,"%c%c:", tag->key[0],tag->key[1]);
-            nout += sprintf(out+nout,"%s", tag->value);
+            {
+                out[nout++] = tag->key[0];
+                out[nout++] = tag->key[1];
+                out[nout++] = ':';
+            }
+            memcpy(out+nout, tag->value, value_len);
+            nout += value_len;
             tags = tags->next;
         }
         hlines = hlines->next;
-        nout += sprintf(out+nout,"\n");
+        out[nout++] = '\n';
     }
     out[len] = 0;
     return out;

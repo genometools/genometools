@@ -305,13 +305,11 @@ int bam_fillmd(int argc, char *argv[])
 	int c, flt_flag, tid = -2, ret, len, is_bam_out, is_sam_in, is_uncompressed, max_nm, is_realn, capQ, baq_flag;
 	samfile_t *fp, *fpout = 0;
 	faidx_t *fai;
-	char *ref = 0, mode_w[8], mode_r[8];
+	char *ref = 0, mode_w[8] = "w", mode_r[8] = "r";
 	bam1_t *b;
 
 	flt_flag = UPDATE_NM | UPDATE_MD;
 	is_bam_out = is_sam_in = is_uncompressed = is_realn = max_nm = capQ = baq_flag = 0;
-	mode_w[0] = mode_r[0] = 0;
-	strcpy(mode_r, "r"); strcpy(mode_w, "w");
 	while ((c = getopt(argc, argv, "EqreuNhbSC:n:Ad")) >= 0) {
 		switch (c) {
 		case 'r': is_realn = 1; break;

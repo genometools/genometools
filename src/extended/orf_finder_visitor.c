@@ -77,8 +77,8 @@ static void orf_attach_results_to_gff3(GtFeatureNode *gf,
   GtFeatureNodeIterator *gfi;
   GtFeatureNode *curnode = NULL, *parent_node = NULL;
   GtRange gfi_range;
-  char frame_buf[3];
-  sprintf(frame_buf, "%d", orf_frame);
+  char frame_buf[3 * sizeof orf_frame + 1];
+  snprintf(frame_buf, sizeof frame_buf, "%u", orf_frame);
 
   gfi = gt_feature_node_iterator_new(gf);
 
