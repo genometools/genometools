@@ -629,20 +629,16 @@ endif
 
 ifneq ($(useshared),yes)
   ADDITIONAL_ZLIBS:=lib/libbz2.a lib/libz.a
-  ADDITIONAL_SO_DEPS:=$(ADDITIONAL_ZLIBS) \
-                      lib/libexpat.a
 endif
 
 lib/libgenometools$(SHARED_OBJ_NAME_EXT): obj/gt_config.h \
                                           $(LIBGENOMETOOLS_OBJ) \
-                                          $(ADDITIONAL_SO_DEPS) \
-                                          $(ADDITIONAL_ZLIBS) \
                                           $(OVERRIDELIBS) \
                                           $(VERSION_SCRIPT)
 	$(V_ECHO) "[link $(@F)]"
 	$(V_DO)test -d $(@D) || mkdir -p $(@D)
 	$(V_DO)$(CC) $(EXP_LDFLAGS) $(VERSION_SCRIPT_PARAM) \
-	  $(GT_LDFLAGS) $(ADDITIONAL_SO_DEPS) $(SHARED) $(LIBGENOMETOOLS_OBJ) \
+	  $(GT_LDFLAGS) $(SHARED) $(LIBGENOMETOOLS_OBJ) \
 	  -o $@ $(GTSHAREDLIB_LIBDEP)
 
 define PROGRAM_template
