@@ -663,21 +663,35 @@ void gt_feature_node_unset_score(GtFeatureNode *fn)
     fn->observer->score_changed(fn, fn->score, fn->observer->data);
 }
 
-void gt_feature_node_add_attribute(GtFeatureNode *fn,
-                                   const char *attr_name,
-                                   const char *attr_value)
+const char* gt_feature_node_try_add_attribute(GtFeatureNode *fn,
+                                              const char *attr_name,
+                                              const char *attr_value)
 {
   gt_assert(fn && attr_name && attr_value);
   gt_assert(strlen(attr_name)); /* attribute name cannot be empty */
   gt_assert(strlen(attr_value)); /* attribute value cannot be empty */
   if (!fn->attributes)
     fn->attributes = gt_tag_value_map_new(attr_name, attr_value);
-  else
-    gt_tag_value_map_add(&fn->attributes, attr_name, attr_value);
+  else {
+    const char *old_value = gt_tag_value_map_try_add(&fn->attributes,
+                                                     attr_name, attr_value);
+    if (old_value)
+      return old_value;
+  }
   if (fn->observer && fn->observer->attribute_changed) {
     fn->observer->attribute_changed(fn, true, attr_name, attr_value,
                                     fn->observer->data);
   }
+  return NULL;
+}
+
+void gt_feature_node_add_attribute(GtFeatureNode *fn,
+                                   const char *attr_name,
+                                   const char *attr_value)
+{
+  GT_UNUSED const char *old_value = gt_feature_node_try_add_attribute(fn,
+                                                       attr_name, attr_value);
+  gt_assert(!old_value);
 }
 
 void gt_feature_node_set_attribute(GtFeatureNode *fn,

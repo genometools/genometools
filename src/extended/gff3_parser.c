@@ -69,8 +69,8 @@ struct GtGFF3Parser {
   unsigned int last_terminator; /* line number of the last terminator */
   GtSplitter *line_splitter,      /* the splitters are reused for every */
              *attribute_splitter, /* feature line to save allocations */
-             *tag_value_splitter,
              *parent_splitter;
+  GtStr *line_buffer;
 };
 
 typedef struct {
@@ -116,7 +116,7 @@ GtGFF3Parser* gt_gff3_parser_new(GtTypeChecker *type_checker)
   parser->xrf_checker = NULL;
   parser->line_splitter = gt_splitter_new();
   parser->attribute_splitter = gt_splitter_new();
-  parser->tag_value_splitter = gt_splitter_new();
+  parser->line_buffer = gt_str_new();
   parser->parent_splitter = gt_splitter_new();
   return parser;
 }
@@ -1249,7 +1249,7 @@ static int parse_attributes(char *attributes, GtGenomeNode *feature_node,
                             const char *filename, unsigned int line_number,
                             GtError *err)
 {
-  GtSplitter *attribute_splitter, *tmp_splitter;
+  GtSplitter *attribute_splitter;
   char *id_value = NULL, *parent_value = NULL;
   GtUword i;
   int had_err = 0;
@@ -1258,7 +1258,6 @@ static int parse_attributes(char *attributes, GtGenomeNode *feature_node,
   gt_assert(attributes);
 
   attribute_splitter = parser->attribute_splitter;
-  tmp_splitter = parser->tag_value_splitter;
   gt_splitter_reset(attribute_splitter);
   gt_splitter_split(attribute_splitter, attributes, strlen(attributes), ';');
 
@@ -1281,10 +1280,11 @@ static int parse_attributes(char *attributes, GtGenomeNode *feature_node,
     else if (is_blank_attribute(token))
       continue;
     else {
-      gt_splitter_reset(tmp_splitter);
-      gt_splitter_split(tmp_splitter, token, strlen(token), '=');
-      if (gt_splitter_size(tmp_splitter) != 2) {
-        if (parser->tidy && gt_splitter_size(tmp_splitter) == 1) {
+      attr_value = strchr(token, '=');
+      if (attr_value)
+        *attr_value++ = '\0';
+      if (!attr_value || strchr(attr_value, '=')) {
+        if (parser->tidy && !attr_value) {
           gt_warning("token \"%s\" on line %u in file \"%s\" does not "
                      "contain exactly one '='", token, line_number, filename);
           continue;
@@ -1297,7 +1297,7 @@ static int parse_attributes(char *attributes, GtGenomeNode *feature_node,
         }
       }
       else {
-        attr_tag = gt_splitter_get_token(tmp_splitter, 0);
+        attr_tag = token;
         /* Skip leading blanks of attribute tag.
            Iit is not mentioned in the GFF3 spec that attribute tags cannot
            start with blanks, but if a Parent or ID attribute is prepended by a
@@ -1309,10 +1309,9 @@ static int parse_attributes(char *attributes, GtGenomeNode *feature_node,
            construction. */
         while (attr_tag[0] == ' ')
           attr_tag++;
-        attr_value = gt_splitter_get_token(tmp_splitter, 1);
       }
     }
-    if (!had_err && !strlen(attr_tag)) {
+    if (!had_err && !*attr_tag) {
       attr_valid = false;
       if (parser->tidy) {
         gt_warning("attribute \"=%s\" on line %u in file \"%s\" has no tag; "
@@ -1324,7 +1323,7 @@ static int parse_attributes(char *attributes, GtGenomeNode *feature_node,
         had_err = -1;
       }
     }
-    if (!had_err && !strlen(attr_value)) {
+    if (!had_err && !*attr_value) {
       attr_valid = false;
       if (parser->tidy) {
         gt_warning("attribute \"%s=\" on line %u in file \"%s\" has no value; "
@@ -1362,8 +1361,9 @@ static int parse_attributes(char *attributes, GtGenomeNode *feature_node,
     /* save all attributes, although the Parent and ID attributes are newly
        created in GFF3 output */
     if (!had_err && attr_valid) {
-      if ((old_value = gt_feature_node_get_attribute((GtFeatureNode*)
-                                                     feature_node, attr_tag))) {
+      old_value = gt_feature_node_try_add_attribute(
+                         (GtFeatureNode*) feature_node, attr_tag, attr_value);
+      if (old_value) {
         /* handle duplicate attribute */
         if (parser->tidy) {
           GtStr *combined_value;
@@ -1381,10 +1381,6 @@ static int parse_attributes(char *attributes, GtGenomeNode *feature_node,
                             "\"%s\"", attr_tag, line_number, filename);
           had_err = -1;
         }
-      }
-      else {
-        gt_feature_node_add_attribute((GtFeatureNode*) feature_node, attr_tag,
-                                      attr_value);
       }
     }
     /* some attributes require special care */
@@ -2173,7 +2169,8 @@ int gt_gff3_parser_parse_genome_nodes(GtGFF3Parser *parser, int *status_code,
   filename = gt_str_get(filenamestr);
 
   /* init */
-  line_buffer = gt_str_new();
+  line_buffer = parser->line_buffer;
+  gt_str_reset(line_buffer);
 
   while ((rval = gt_str_read_next_line_generic(line_buffer, fpin)) != EOF) {
     line = gt_str_get(line_buffer);
@@ -2247,7 +2244,6 @@ int gt_gff3_parser_parse_genome_nodes(GtGFF3Parser *parser, int *status_code,
     parser->eof_emitted = true;
   }
 
-  gt_str_delete(line_buffer);
   if (gt_queue_size(genome_nodes))
     *status_code = 0; /* at least one node was created */
   else
@@ -2279,7 +2275,7 @@ void gt_gff3_parser_delete(GtGFF3Parser *parser)
   gt_xrf_checker_delete(parser->xrf_checker);
   gt_splitter_delete(parser->line_splitter);
   gt_splitter_delete(parser->attribute_splitter);
-  gt_splitter_delete(parser->tag_value_splitter);
+  gt_str_delete(parser->line_buffer);
   gt_splitter_delete(parser->parent_splitter);
   gt_free(parser);
 }

@@ -33,6 +33,9 @@ typedef int (*GtFeatureNodeTraverseFunc)(GtFeatureNode*, void*, GtError*);
 const GtGenomeNodeClass* gt_feature_node_class(void);
 
 GtFeatureNode* gt_feature_node_clone(const GtFeatureNode*);
+const char*    gt_feature_node_try_add_attribute(GtFeatureNode*,
+                                                 const char *attr_name,
+                                                 const char *attr_value);
 void           gt_feature_node_get_exons(GtFeatureNode*,
                                          GtArray *exon_features);
 void           gt_feature_node_determine_transcripttypes(GtFeatureNode*);

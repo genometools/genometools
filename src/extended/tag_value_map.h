@@ -20,6 +20,8 @@
 
 #include "extended/tag_value_map_api.h"
 
+const char*   gt_tag_value_map_try_add(GtTagValueMap*, const char *tag,
+                                       const char *value);
 void          gt_tag_value_map_show(const GtTagValueMap);
 int           gt_tag_value_map_unit_test(GtError*);
 

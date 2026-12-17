@@ -115,24 +115,33 @@ static size_t get_map_nof_items(const GtTagValueMap map)
   return nof_items;
 }
 
-void gt_tag_value_map_add(GtTagValueMap *map, const char *tag,
-                          const char *value)
+const char* gt_tag_value_map_try_add(GtTagValueMap *map, const char *tag,
+                                      const char *value)
 {
   size_t tag_len, value_len, map_len = 0;
-  GT_UNUSED const char *tag_already_used;
+  const char *old_value;
   gt_assert(map && *map && tag && value);
   tag_len = strlen(tag);
   value_len = strlen(value);
   gt_assert(tag_len && value_len);
   /* determine current map length */
-  tag_already_used = get_value(*map, tag, &map_len);
-  gt_assert(!tag_already_used); /* map does not contain given <tag> already */
+  old_value = get_value(*map, tag, &map_len);
+  if (old_value)
+    return old_value;
   /* allocate additional space */
   *map = gt_realloc(*map, map_len + tag_len + 1 + value_len + 1 + 1);
   /* store new tag/value pair */
   memcpy(*map + map_len, tag, tag_len + 1);
   memcpy(*map + map_len + tag_len + 1, value, value_len + 1);
   (*map)[map_len + tag_len + 1 + value_len + 1] = '\0';
+  return NULL;
+}
+
+void gt_tag_value_map_add(GtTagValueMap *map, const char *tag,
+                          const char *value)
+{
+  GT_UNUSED const char *old_value = gt_tag_value_map_try_add(map, tag, value);
+  gt_assert(!old_value);
 }
 
 void gt_tag_value_map_remove(GtTagValueMap *map, const char *tag)
@@ -284,6 +293,14 @@ int gt_tag_value_map_unit_test(GtError *err)
   int had_err = 0;
 
   gt_error_check(err);
+
+  map = gt_tag_value_map_new("tag", "original");
+  gt_ensure(!gt_tag_value_map_try_add(&map, "other", "second"));
+  gt_ensure(gt_tag_value_map_try_add(&map, "tag", "duplicate") ==
+            gt_tag_value_map_get(map, "tag"));
+  gt_ensure(gt_tag_value_map_size(map) == 2);
+  gt_ensure(!strcmp(gt_tag_value_map_get(map, "tag"), "original"));
+  gt_tag_value_map_delete(map);
 
   /* test gt_tag_value_map_set() (new tags are shorter than old tags) */
   map = create_filled_tag_value_list();
