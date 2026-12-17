@@ -528,6 +528,7 @@ static int process_id_attr(const char *id, GtFeatureNode *feature_node,
                            unsigned int line_number, GtError *err)
 {
   GtFeatureNode *fn;
+  unsigned int previous_line;
   int had_err = 0;
 
   gt_error_check(err);
@@ -535,18 +536,8 @@ static int process_id_attr(const char *id, GtFeatureNode *feature_node,
 
   if ((fn = gt_feature_info_get(parser->feature_info, id))) {
     /* this id has been used already -> try to make this a multi-feature */
-    if (gt_genome_node_get_line_number((GtGenomeNode*) fn) <
-        parser->last_terminator) {
-      gt_error_set(err, "the multi-feature with %s \"%s\" on line %u in file "
-                   "\"%s\" is separated from its counterpart on line %u by "
-                   "terminator %s on line %u", GT_GFF_ID, id, line_number,
-                   filename, gt_genome_node_get_line_number((GtGenomeNode*) fn),
-                   GT_GFF_TERMINATOR, parser->last_terminator);
-      had_err = -1;
-    }
     /* check seqid */
-    if (!had_err &&
-        gt_str_cmp(gt_genome_node_get_seqid((GtGenomeNode*) feature_node),
+    if (gt_str_cmp(gt_genome_node_get_seqid((GtGenomeNode*) feature_node),
                    gt_genome_node_get_seqid((GtGenomeNode*) fn))) {
       gt_error_set(err, "the multi-feature with %s \"%s\" on line %u in file "
                    "\"%s\" has a different sequence id than its counterpart on "
@@ -588,6 +579,16 @@ static int process_id_attr(const char *id, GtFeatureNode *feature_node,
       }
       gt_feature_node_set_multi_representative(feature_node, fn);
     }
+  }
+  else if (parser->checkids &&
+           (previous_line = gt_feature_info_previous_line(parser->feature_info,
+                                                         id, NULL))) {
+    gt_error_set(err, "the multi-feature with %s \"%s\" on line %u in file "
+                 "\"%s\" is separated from its counterpart on line %u by "
+                 "terminator %s on line %u", GT_GFF_ID, id, line_number,
+                 filename, previous_line, GT_GFF_TERMINATOR,
+                 parser->last_terminator);
+    had_err = -1;
   }
   else {
     gt_feature_info_add(parser->feature_info, id, feature_node);
@@ -761,6 +762,10 @@ static int process_child(GtGenomeNode *child, GtSplitter *parent_splitter,
   gt_assert(!single_parent || gt_splitter_size(parent_splitter) == 1);
   for (i = 0; !had_err && i < gt_splitter_size(parent_splitter); i++) {
     const char *parent = gt_splitter_get_token(parent_splitter, i);
+    GtStr *parent_seqid = NULL;
+    unsigned int parent_line;
+    if (i)
+      child = gt_genome_node_ref(child);
     if (single_parent) {
       gt_assert(single_parent == (GtGenomeNode*)
                                  gt_feature_info_get(feature_info, parent));
@@ -770,16 +775,22 @@ static int process_child(GtGenomeNode *child, GtSplitter *parent_splitter,
       parent_gf = (GtGenomeNode*) gt_feature_info_get(feature_info,
                                                       parent);
     }
-    gt_assert(parent_gf);
-    if (gt_str_cmp(gt_genome_node_get_seqid(parent_gf),
-                        gt_genome_node_get_seqid(child))) {
+    if (parent_gf) {
+      parent_seqid = gt_genome_node_get_seqid(parent_gf);
+      parent_line = gt_genome_node_get_line_number(parent_gf);
+    }
+    else {
+      parent_line = gt_feature_info_previous_line(feature_info, parent,
+                                                  &parent_seqid);
+      gt_assert(parent_line && parent_seqid);
+    }
+    if (gt_str_cmp(parent_seqid, gt_genome_node_get_seqid(child))) {
       gt_error_set(err, "child on line %u in file \"%s\" has different "
                    "sequence id than its parent on line %u ('%s' vs. '%s')",
                    gt_genome_node_get_line_number(child),
                    gt_genome_node_get_filename(child),
-                   gt_genome_node_get_line_number(parent_gf),
-                   gt_str_get(gt_genome_node_get_seqid(child)),
-                   gt_str_get(gt_genome_node_get_seqid(parent_gf)));
+                   parent_line, gt_str_get(gt_genome_node_get_seqid(child)),
+                   gt_str_get(parent_seqid));
       gt_genome_node_delete(child);
       had_err = -1;
     }
@@ -792,20 +803,17 @@ static int process_child(GtGenomeNode *child, GtSplitter *parent_splitter,
       gt_genome_node_delete(child);
       had_err = -1;
     }
-    if (!had_err && gt_genome_node_get_line_number(parent_gf) < last_terminator) {
+    if (!had_err && !parent_gf) {
       gt_error_set(err, "the child with %s \"%s\" on line %u in file "
                    "\"%s\" is separated from its corresponding %s on line %u "
                    "by terminator %s on line %u", GT_GFF_PARENT, parent,
                    gt_genome_node_get_line_number(child),
                    gt_genome_node_get_filename(child), GT_GFF_PARENT,
-                   gt_genome_node_get_line_number(parent_gf), GT_GFF_TERMINATOR,
-                   last_terminator);
+                   parent_line, GT_GFF_TERMINATOR, last_terminator);
       gt_genome_node_delete(child);
       had_err = -1;
     }
     if (!had_err) {
-      if (i)
-        child = gt_genome_node_ref(child);
       /* check for cycles (in strict mode, no cycles can occur and a child
          without children cannot be part of a cycle, either) */
       if (!strict && gt_feature_node_has_children((GtFeatureNode*) child)) {
@@ -893,7 +901,8 @@ static int process_parent_attr(char *parent_attr, GtGenomeNode *feature_node,
     parent = gt_splitter_get_token(parent_splitter, i);
     parent_gf = (GtGenomeNode*) gt_feature_info_get(parser->feature_info,
                                                     parent);
-    if (!parent_gf) {
+    if (!parent_gf &&
+        !gt_feature_info_previous_line(parser->feature_info, parent, NULL)) {
       if (parser->strict) {
         gt_error_set(err, "%s \"%s\" on line %u in file \"%s\" was not "
                      "previously defined (via \"%s=\")", GT_GFF_PARENT, parent,
@@ -2056,7 +2065,9 @@ static int parse_meta_gff3_line(GtGFF3Parser *parser, GtQueue *genome_nodes,
                                 parser->type_checker, genome_nodes, err);
     }
     parser->incomplete_node = false;
-    if (!parser->checkids)
+    if (parser->checkids && !had_err)
+      gt_feature_info_finish_group(parser->feature_info);
+    else
       gt_feature_info_reset(parser->feature_info);
     parser->last_terminator = line_number;
   }

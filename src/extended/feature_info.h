@@ -25,6 +25,9 @@ typedef struct GtFeatureInfo GtFeatureInfo;
 GtFeatureInfo* gt_feature_info_new(void);
 void           gt_feature_info_delete(GtFeatureInfo*);
 void           gt_feature_info_reset(GtFeatureInfo*);
+void           gt_feature_info_finish_group(GtFeatureInfo*);
+unsigned int   gt_feature_info_previous_line(const GtFeatureInfo*,
+                                             const char *id, GtStr **seqid);
 GtFeatureNode* gt_feature_info_get(const GtFeatureInfo*, const char *id);
 void           gt_feature_info_add(GtFeatureInfo*, const char *id,
                                    GtFeatureNode*);

@@ -19,18 +19,33 @@
 #include "core/cstr_api.h"
 #include "core/hashmap_api.h"
 #include "core/ma_api.h"
+#include "core/unused_api.h"
 #include "extended/feature_info.h"
 #include "extended/genome_node.h"
 #include "extended/gff3_defines.h"
 
 struct GtFeatureInfo {
   GtHashmap *id_to_genome_node,
-            *id_to_pseudo_parent;
+            *id_to_pseudo_parent,
+            *previous_ids;
 };
+
+typedef struct {
+  GtStr *seqid;
+  unsigned int line;
+  char id[];
+} PreviousFeature;
+
+static void previous_feature_delete(void *data)
+{
+  PreviousFeature *feature = data;
+  gt_str_delete(feature->seqid);
+  gt_free(feature);
+}
 
 GtFeatureInfo* gt_feature_info_new(void)
 {
-  GtFeatureInfo *fi = gt_malloc(sizeof *fi);
+  GtFeatureInfo *fi = gt_calloc(1, sizeof *fi);
   fi->id_to_genome_node = gt_hashmap_new(GT_HASH_STRING, gt_free_func,
                                          (GtFree) gt_genome_node_delete);
   fi->id_to_pseudo_parent = gt_hashmap_new(GT_HASH_STRING, gt_free_func,
@@ -43,14 +58,58 @@ void gt_feature_info_delete(GtFeatureInfo *fi)
   if (!fi) return;
   gt_hashmap_delete(fi->id_to_genome_node);
   gt_hashmap_delete(fi->id_to_pseudo_parent);
+  gt_hashmap_delete(fi->previous_ids);
   gt_free(fi);
+}
+
+static void reset_group(GtFeatureInfo *fi)
+{
+  gt_hashmap_reset(fi->id_to_genome_node);
+  gt_hashmap_reset(fi->id_to_pseudo_parent);
 }
 
 void gt_feature_info_reset(GtFeatureInfo *fi)
 {
   gt_assert(fi);
-  gt_hashmap_reset(fi->id_to_genome_node);
-  gt_hashmap_reset(fi->id_to_pseudo_parent);
+  reset_group(fi);
+  if (fi->previous_ids)
+    gt_hashmap_reset(fi->previous_ids);
+}
+
+static int remember_feature(void *key, void *value, void *data,
+                            GT_UNUSED GtError *err)
+{
+  size_t size = strlen(key) + 1;
+  PreviousFeature *feature = gt_malloc(sizeof *feature + size);
+  feature->seqid = gt_str_ref(gt_genome_node_get_seqid(value));
+  feature->line = gt_genome_node_get_line_number(value);
+  memcpy(feature->id, key, size);
+  gt_hashmap_add(data, feature->id, feature);
+  return 0;
+}
+
+void gt_feature_info_finish_group(GtFeatureInfo *fi)
+{
+  gt_assert(fi);
+  if (!fi->previous_ids)
+    fi->previous_ids = gt_hashmap_new(GT_HASH_STRING, NULL,
+                                      previous_feature_delete);
+  gt_hashmap_foreach(fi->id_to_genome_node, remember_feature,
+                     fi->previous_ids, NULL);
+  reset_group(fi);
+}
+
+unsigned int gt_feature_info_previous_line(const GtFeatureInfo *fi,
+                                           const char *id, GtStr **seqid)
+{
+  const PreviousFeature *feature;
+  gt_assert(fi && id);
+  if (!fi->previous_ids)
+    return 0;
+  feature = gt_hashmap_get(fi->previous_ids, id);
+  if (feature && seqid)
+    *seqid = feature->seqid;
+  return feature ? feature->line : 0;
 }
 
 GtFeatureNode* gt_feature_info_get(const GtFeatureInfo *fi, const char *id)
