@@ -803,7 +803,7 @@ obj/$(SQLITE3_DIR)/%.o: $(SQLITE3_DIR)/%.c
 	$(V_DO)test -d $(@D) || mkdir -p $(@D)
 	$(V_DO)$(CC) -c $< -o $@ -DHAVE_MALLOC_USABLE_SIZE $(EXP_CPPFLAGS) \
 	  $(GT_CPPFLAGS) $(EXP_CFLAGS) $(SQLITE_CFLAGS) -DSQLITE_ENABLE_UNLOCK_NOTIFY $(FPIC)
-	$(V_DO)$(CC) -c $< -o $(@:.o=.d) -DHAVE_MALLOC_USABLE_SIZE $(EXP_CPPFLAGS) \
+	$(V_DO)$(CC) $< -o $(@:.o=.d) -DHAVE_MALLOC_USABLE_SIZE $(EXP_CPPFLAGS) \
 	  $(GT_CPPFLAGS) -MM -MP -MT $@ $(FPIC)
 
 # TRE needs special attention
@@ -812,7 +812,7 @@ obj/$(TRE_DIR)/%.o: $(TRE_DIR)/%.c
 	$(V_DO)test -d $(@D) || mkdir -p $(@D)
 	$(V_DO)$(CC) -c $< -o $@ $(EXP_CPPFLAGS) \
 	  $(GT_CPPFLAGS) $(EXP_CFLAGS) $(TRE_CPPFLAGS) $(GT_CFLAGS) -Wno-int-in-bool-context $(FPIC)
-	$(V_DO)$(CC) -c $< -o $(@:.o=.d) $(EXP_CPPFLAGS) \
+	$(V_DO)$(CC) $< -o $(@:.o=.d) $(EXP_CPPFLAGS) \
 	  $(GT_CPPFLAGS)  $(TRE_CPPFLAGS) -MM -MP -MT $@ $(FPIC)
 
 define COMPILE_template
@@ -821,7 +821,7 @@ $(1): $(2)
 	$(V_DO)test -d $$(@D) || mkdir -p $$(@D)
 	$(V_DO)$$(CC) -c $$< -o $$@ $$(EXP_CPPFLAGS) $$(GT_CPPFLAGS) $$(EXP_CFLAGS) \
 	  $$(GT_CFLAGS) $(3)
-	$(V_DO)$$(CC) -c $$< -o $$(@:.o=.d) $$(EXP_CPPFLAGS) $$(GT_CPPFLAGS) $$(EXP_CFLAGS) \
+	$(V_DO)$$(CC) $$< -o $$(@:.o=.d) $$(EXP_CPPFLAGS) $$(GT_CPPFLAGS) $$(EXP_CFLAGS) \
         $(3) -MM -MP -MT $$@
 endef
 
@@ -830,7 +830,7 @@ obj/$(SAMTOOLS_DIR)/%.o: $(SAMTOOLS_DIR)/%.c
 	$(V_DO)test -d $(@D) || mkdir -p $(@D)
 	$(V_DO)$(CC) -c $< -o $@ $(EXP_CPPFLAGS) $(GT_CPPFLAGS) \
 	  $(EXP_CFLAGS) $(GT_CFLAGS_NO_WERROR)
-	$(V_DO)$(CC) -c $< -o $(@:.o=.d) $(EXP_CPPFLAGS) $(GT_CPPFLAGS) -MM -MP \
+	$(V_DO)$(CC) $< -o $(@:.o=.d) $(EXP_CPPFLAGS) $(GT_CPPFLAGS) -MM -MP \
 	  -MT $@
 
 $(eval $(call COMPILE_template, obj/%.o, %.c))
@@ -840,7 +840,7 @@ obj/%.o: %.cxx
 	$(V_DO)test -d $(@D) || mkdir -p $(@D)
 	$(V_DO)$(CXX) -c $< -o $@ $(EXP_CPPFLAGS) $(GT_CPPFLAGS) \
 	  $(EXP_CXXFLAGS) $(GT_CXXFLAGS)
-	$(V_DO)$(CXX) -c $< -o $(@:.o=.d) $(EXP_CPPFLAGS) $(GT_CPPFLAGS) -MM -MP \
+	$(V_DO)$(CXX) $< -o $(@:.o=.d) $(EXP_CPPFLAGS) $(GT_CPPFLAGS) -MM -MP \
 	  -MT $@
 
 obj/%.o: %.cpp
@@ -848,7 +848,7 @@ obj/%.o: %.cpp
 	$(V_DO)test -d $(@D) || mkdir -p $(@D)
 	$(V_DO)$(CXX) -c $< -o $@ $(EXP_CPPFLAGS) $(GT_CPPFLAGS) \
 	  $(EXP_CXXFLAGS) $(GT_CXXFLAGS)
-	$(V_DO)$(CXX) -c $< -o $(@:.o=.d) $(EXP_CPPFLAGS) $(GT_CPPFLAGS) -MM -MP \
+	$(V_DO)$(CXX) $< -o $(@:.o=.d) $(EXP_CPPFLAGS) $(GT_CPPFLAGS) -MM -MP \
 	  -MT $@
 
 obj/src/core/option.o: obj/gt_config.h
