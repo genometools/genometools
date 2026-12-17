@@ -63,7 +63,7 @@ else
               -I$(CURDIR)/src/external/lua-5.1.5/src \
               -I$(CURDIR)/src/external/luafilesystem-1.5.0/src \
               -I$(CURDIR)/src/external/lpeg-0.10.2 \
-              -I$(CURDIR)/src/external/expat-2.7.5/lib \
+              -I$(CURDIR)/src/external/expat-2.11.0/lib \
               -I$(CURDIR)/src/external/bzip2-1.0.8 \
               -I$(CURDIR)/src/external/samtools-0.1.18 \
               -I$(CURDIR)/src/external/sqlite-3.54.1 \
@@ -151,9 +151,14 @@ TOOLS_SRC:=$(sort $(wildcard src/tools/*.c))
 TOOLS_OBJ:=$(TOOLS_SRC:%.c=obj/%.o)
 TOOLS_DEP:=$(TOOLS_SRC:%.c=obj/%.d)
 
-EXPAT_DIR:=src/external/expat-2.7.5/lib
+EXPAT_DIR:=src/external/expat-2.11.0/lib
 LIBEXPAT_SRC:=$(EXPAT_DIR)/xmlparse.c $(EXPAT_DIR)/xmlrole.c \
-              $(EXPAT_DIR)/xmltok.c
+              $(EXPAT_DIR)/xmltok.c $(EXPAT_DIR)/xcs.c
+ifeq ($(SYSTEM),Windows)
+  LIBEXPAT_SRC+=$(EXPAT_DIR)/random_rand_s.c
+else
+  LIBEXPAT_SRC+=$(EXPAT_DIR)/random_dev_urandom.c
+endif
 LIBEXPAT_OBJ:=$(LIBEXPAT_SRC:%.c=obj/%.o)
 LIBEXPAT_DEP:=$(LIBEXPAT_SRC:%.c=obj/%.d)
 
