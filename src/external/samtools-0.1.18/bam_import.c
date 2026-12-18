@@ -86,7 +86,7 @@ char **__bam_get_lines(const char *fn, int *_n) // for bam_plcmd.c only
 		if (str->s[str->l-1] == '\r')
 			str->s[--str->l] = '\0';
 		s = list[n++] = (char*)calloc(str->l + 1, 1);
-		strcpy(s, str->s);
+		memcpy(s, str->s, str->l + 1);
 	}
 	ks_destroy(ks);
 	gzclose(fp);

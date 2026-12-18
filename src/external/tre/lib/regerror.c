@@ -74,7 +74,7 @@ tre_regerror(int errcode, const regex_t *preg, char *errbuf, size_t errbuf_size)
 	}
       else
 	{
-	  strcpy(errbuf, err);
+	  memcpy(errbuf, err, err_len);
 	}
     }
   return err_len;

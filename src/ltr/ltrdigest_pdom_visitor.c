@@ -801,12 +801,12 @@ static void* gt_ltrdigest_hmmscan_send_thread(void *data) {
   for (i = 0UL; i < 3UL; i++) {
     char buf[5];
     GT_UNUSED ssize_t written;
-    (void) sprintf(buf, ">"GT_WU"%c\n", i, '+');
+    (void) snprintf(buf, sizeof buf, ">"GT_WU"%c\n", i, '+');
     written = write(d->pc[1], buf, 4 * sizeof (char));
     written = write(d->pc[1], gt_str_get(d->lv->fwd[i]),
                    (size_t) gt_str_length(d->lv->fwd[i]) * sizeof (char));
     written = write(d->pc[1], "\n", 1 * sizeof (char));
-    (void) sprintf(buf, ">"GT_WU"%c\n", i, '-');
+    (void) snprintf(buf, sizeof buf, ">"GT_WU"%c\n", i, '-');
     written = write(d->pc[1], buf, 4 * sizeof (char));
     written = write(d->pc[1], gt_str_get(d->lv->rev[i]),
                    (size_t) gt_str_length(d->lv->rev[i]) * sizeof (char));

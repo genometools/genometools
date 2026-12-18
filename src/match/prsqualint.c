@@ -19,8 +19,8 @@
 #include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
-#include <string.h>
 
+#include "core/cstr_api.h"
 #include "core/ma_api.h"
 #include "core/error_api.h"
 #include "prsqualint.h"
@@ -54,9 +54,8 @@ Qualifiedinteger *gt_parsequalifiedinteger(const char *option,
   bool haserr = false;
   Qualifiedinteger *qualint;
 
-  lparamcopy = gt_malloc(sizeof (char) * (strlen(lparam)+1));
+  lparamcopy = gt_cstr_dup(lparam);
   qualint = gt_malloc(sizeof (*qualint));
-  strcpy(lparamcopy,lparam);
   for (i=0; lparamcopy[i] != '\0'; i++)
   {
     if (!isdigit((int) lparamcopy[i]) &&

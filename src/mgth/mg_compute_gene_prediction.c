@@ -493,8 +493,8 @@ static int frameshiftprocessing(ParseStruct *parsestruct_ptr,
 {
   int had_err = 0;
 
-  unsigned short row_index,
-    check_bp = 0;
+  unsigned short row_index;
+  int check_bp;
 
   GtUword arraysize,
     arraysize_realframe,
@@ -534,7 +534,7 @@ static int frameshiftprocessing(ParseStruct *parsestruct_ptr,
 
   /* Vergleich mit allen anderen Frames - Der reale Frame ist der Frame
      mit der hoechsten Haeufigkeit (frame_counter) */
-  for (row_index = 0; row_index < 7; row_index++)
+  for (row_index = 0; !had_err && row_index < 7; row_index++)
   {
     /* Frameshift nur zwischen realem und von diesem verschiedenen Frames
        moeglich */
@@ -565,7 +565,7 @@ static int frameshiftprocessing(ParseStruct *parsestruct_ptr,
           check_bp = check_coding(parsestruct_ptr,
                                   from_tmp, to_tmp, real_frame, err);
 
-          if (check_bp || !check_bp)
+          if (check_bp >= 0)
           {
             arraysize_realframe =
               gt_array_size(regionmatrix[real_frame][0].from);
@@ -629,6 +629,7 @@ static int frameshiftprocessing(ParseStruct *parsestruct_ptr,
           else
           {
             had_err = -1;
+            break;
           }
         }
       }

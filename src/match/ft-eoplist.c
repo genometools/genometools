@@ -99,10 +99,17 @@ static void stringbuffer_append_cigar(GtStringBuffer *sbuf,
     sbuf->allocated = sbuf->allocated * 1.2 + gt_uword_maxwidth + 1 + 1 + 1;
     sbuf->space = gt_realloc(sbuf->space,sizeof *sbuf->space * sbuf->allocated);
   }
-  sbuf->nextfree +=
-    sprintf(sbuf->space + sbuf->nextfree,GT_WU "%c",
-            co->iteration,gt_eoplist_pretty_print(co->eoptype,
-                                                  distinguish_mismatch_match));
+  const size_t remaining = sbuf->allocated - sbuf->nextfree;
+  int written = snprintf(sbuf->space + sbuf->nextfree, remaining,
+                         GT_WU "%c", co->iteration,
+                         gt_eoplist_pretty_print(co->eoptype,
+                                                 distinguish_mismatch_match));
+  if (written < 0 || (size_t) written >= remaining)
+  {
+    fprintf(stderr, "cannot format CIGAR operation\n");
+    exit(GT_EXIT_PROGRAMMING_ERROR);
+  }
+  sbuf->nextfree += (size_t) written;
 }
 
 char *gt_eoplist2cigar_string(const GtEoplist *eoplist,

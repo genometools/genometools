@@ -192,7 +192,7 @@ int fai_build(const char *fn)
 	FILE *fp;
 	faidx_t *fai;
 	str = (char*)calloc(strlen(fn) + 5, 1);
-	sprintf(str, "%s.fai", fn);
+	snprintf(str, strlen(fn) + 5, "%s.fai", fn);
 	rz = razf_open(fn, "r");
 	if (rz == 0) {
 		fprintf(stderr, "[fai_build] fail to open the FASTA file %s\n",fn);
@@ -261,7 +261,7 @@ faidx_t *fai_load(const char *fn)
 	FILE *fp;
 	faidx_t *fai;
 	str = (char*)calloc(strlen(fn) + 5, 1);
-	sprintf(str, "%s.fai", fn);
+	snprintf(str, strlen(fn) + 5, "%s.fai", fn);
 
 #ifdef _USE_KNETFILE
     if (strstr(fn, "ftp://") == fn || strstr(fn, "http://") == fn)

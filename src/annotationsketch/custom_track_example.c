@@ -59,21 +59,22 @@ int gt_custom_track_example_sketch(GtCustomTrack *ct, GtGraphics *graphics,
                                - 2*margins,
                              cte->height);
 
-  sprintf(buffer, "Style %p", style);
+  snprintf(buffer, sizeof buffer, "Style %p", (void *) style);
   gt_graphics_draw_text_centered(graphics,
                             margins+((gt_graphics_get_image_width(graphics)
                               - 2*margins) /2),
                              start_ypos + gt_graphics_get_text_height(graphics),
                              ((const char*) buffer));
 
-  sprintf(buffer, "Range "GT_WU" - "GT_WU"", viewrange.start, viewrange.end);
+  snprintf(buffer, sizeof buffer, "Range "GT_WU" - "GT_WU,
+           viewrange.start, viewrange.end);
   gt_graphics_draw_text_centered(graphics,
                            margins+((gt_graphics_get_image_width(graphics)
                              - 2*margins) /2),
                            start_ypos + 2*gt_graphics_get_text_height(graphics),
                            ((const char*) buffer));
 
-  sprintf(buffer, "Start position y=%u", start_ypos);
+  snprintf(buffer, sizeof buffer, "Start position y=%u", start_ypos);
   gt_graphics_draw_text_centered(graphics,
                            margins+((gt_graphics_get_image_width(graphics)
                              - 2*margins) /2),

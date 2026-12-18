@@ -80,7 +80,7 @@ typedef struct dir_data {
 	int  closed;
 #ifdef _WIN32
 	long hFile;
-	char pattern[MAX_DIR_LENGTH+1];
+	char pattern[MAX_DIR_LENGTH + sizeof("/*")];
 #else
 	DIR *dir;
 #endif
@@ -208,21 +208,35 @@ static int _file_lock (lua_State *L, FILE *fh, const char *mode, const long star
 	return (code != -1);
 }
 
+static char *lock_path(const char *path) {
+  static const char suffix[] = "/lockfile.lfs";
+  size_t len = strlen(path);
+  char *ln;
+  if (len > (size_t)-1 - sizeof(suffix)) {
+    errno = ENOMEM;
+    return NULL;
+  }
+  ln = (char*)malloc(len + sizeof(suffix));
+  if (ln) {
+    memcpy(ln, path, len);
+    memcpy(ln + len, suffix, sizeof(suffix));
+  }
+  return ln;
+}
+
 #ifdef _WIN32
 typedef struct lfs_Lock {
   HANDLE fd;
 } lfs_Lock;
 static int lfs_lock_dir(lua_State *L) {
-  size_t pathl; HANDLE fd;
+  HANDLE fd;
   lfs_Lock *lock;
   char *ln;
-  const char *lockfile = "/lockfile.lfs";
-  const char *path = luaL_checklstring(L, 1, &pathl);
-  ln = (char*)malloc(pathl + strlen(lockfile) + 1);
+  const char *path = luaL_checkstring(L, 1);
+  ln = lock_path(path);
   if(!ln) { 
     lua_pushnil(L); lua_pushstring(L, strerror(errno)); return 2;
   }
-  strcpy(ln, path); strcat(ln, lockfile);
   if((fd = CreateFile(ln, GENERIC_WRITE, 0, NULL, CREATE_NEW, 
 	  	FILE_ATTRIBUTE_NORMAL | FILE_FLAG_DELETE_ON_CLOSE, NULL)) == INVALID_HANDLE_VALUE) {
   	int en = GetLastError();
@@ -251,16 +265,13 @@ typedef struct lfs_Lock {
 } lfs_Lock;
 static int lfs_lock_dir(lua_State *L) {
   lfs_Lock *lock;
-  size_t pathl;
   char *ln;
-  const char *lockfile = "/lockfile.lfs";
-  const char *path = luaL_checklstring(L, 1, &pathl);
+  const char *path = luaL_checkstring(L, 1);
   lock = (lfs_Lock*)lua_newuserdata(L, sizeof(lfs_Lock));
-  ln = (char*)malloc(pathl + strlen(lockfile) + 1);
+  ln = lock_path(path);
   if(!ln) { 
     lua_pushnil(L); lua_pushstring(L, strerror(errno)); return 2;
   }
-  strcpy(ln, path); strcat(ln, lockfile);
   if(symlink("lock", ln) == -1) {
     free(ln); lua_pushnil(L); 
     lua_pushstring(L, strerror(errno)); return 2;
@@ -476,6 +487,9 @@ static int dir_close (lua_State *L) {
 static int dir_iter_factory (lua_State *L) {
 	const char *path = luaL_checkstring (L, 1);
 	dir_data *d;
+#ifdef _WIN32
+	size_t pathlen = strlen(path);
+#endif
 	lua_pushcfunction (L, dir_iter);
 	d = (dir_data *) lua_newuserdata (L, sizeof(dir_data));
 	d->closed = 0;
@@ -483,10 +497,10 @@ static int dir_iter_factory (lua_State *L) {
 	d->hFile = 0L;
 	luaL_getmetatable (L, DIR_METATABLE);
 	lua_setmetatable (L, -2);
-	if (strlen(path) > MAX_DIR_LENGTH)
-		luaL_error (L, "path too long: %s", path);
-	else
-		sprintf (d->pattern, "%s/*", path);
+	if (pathlen > MAX_DIR_LENGTH)
+		return luaL_error (L, "path too long: %s", path);
+	memcpy(d->pattern, path, pathlen);
+	memcpy(d->pattern + pathlen, "/*", sizeof("/*"));
 #else
 	luaL_getmetatable (L, DIR_METATABLE);
 	lua_setmetatable (L, -2);

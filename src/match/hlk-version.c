@@ -16,6 +16,7 @@
 */
 
 #include <string.h>
+#include "core/cstr_api.h"
 #include "core/ma_api.h"
 #include "core/versionfunc_api.h"
 #include "match/hlk-version.h"
@@ -28,8 +29,7 @@ void gt_harlekin_show_version(const char *progname)
   printf("version "GT_HARLEKIN_VERSION"\n\n");
 
   /* rm " harlekin" from progname if possible, to avoid confusing the user */
-  clean_progname = gt_malloc(pnsize);
-  (void)strcpy(clean_progname, progname);
+  clean_progname = gt_cstr_dup(progname);
   if (pnsize > hlksize && strcmp(clean_progname + (pnsize - hlksize),
         " "GT_HARLEKIN_CMD) == 0)
   {

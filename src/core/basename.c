@@ -18,6 +18,7 @@
 
 #include <string.h>
 #include "core/compat_api.h"
+#include "core/cstr_api.h"
 #include "core/ensure_api.h"
 #include "core/basename_api.h"
 #include "core/ma_api.h"
@@ -28,16 +29,11 @@ char *gt_basename(const char *path)
   bool foundother = false;
   size_t i, pathlen;
 
-  if (path != NULL)
-    pathlen = strlen(path);
-  else
-    pathlen = 0;
-  sbuf = gt_malloc(sizeof (char) * (pathlen + 2));
-  if (path == NULL || *path == '\0') {
-    strcpy(sbuf, ".");
-    return sbuf;
-  }
-  strcpy(sbuf, path);
+  if (path == NULL || *path == '\0')
+    return gt_cstr_dup(".");
+  pathlen = strlen(path);
+  sbuf = gt_malloc(pathlen + 1);
+  memcpy(sbuf, path, pathlen + 1);
   for (c = sbuf + pathlen - 1; c >= sbuf; c--) {
     if (*c == GT_PATH_SEPARATOR) {
       if (foundother) {

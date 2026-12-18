@@ -130,7 +130,7 @@ static void gt_bioseq_col_enable_match_desc_start(GtSeqCol *sc)
   gt_assert(sc);
   bsc = gt_bioseq_col_cast(sc);
   bsc->matchdescstart = true;
-  (void) sprintf(fmt, "%%%ds", BUFSIZ-1);
+  (void) snprintf(fmt, sizeof fmt, "%%%ds", BUFSIZ-1);
   /* pre-cache seqids for faster search */
   if (!bsc->grep_cache)
     bsc->grep_cache = gt_seq_info_cache_new();

@@ -394,12 +394,12 @@ bam_index_t *bam_index_load_local(const char *_fn)
 		fn = strdup(p + 1);
 	} else fn = strdup(_fn);
 	fnidx = (char*)calloc(strlen(fn) + 5, 1);
-	strcpy(fnidx, fn); strcat(fnidx, ".bai");
+	snprintf(fnidx, strlen(fn) + 5, "%s.bai", fn);
 	fp = fopen(fnidx, "rb");
 	if (fp == 0) { // try "{base}.bai"
 		char *s = strstr(fn, "bam");
 		if (s == fn + strlen(fn) - 3) {
-			strcpy(fnidx, fn);
+			fnidx[strlen(fn)] = 0;
 			fnidx[strlen(fn)-1] = 'i';
 			fp = fopen(fnidx, "rb");
 		}
@@ -456,7 +456,7 @@ bam_index_t *bam_index_load(const char *fn)
 	idx = bam_index_load_local(fn);
 	if (idx == 0 && (strstr(fn, "ftp://") == fn || strstr(fn, "http://") == fn)) {
 		char *fnidx = calloc(strlen(fn) + 5, 1);
-		strcat(strcpy(fnidx, fn), ".bai");
+		snprintf(fnidx, strlen(fn) + 5, "%s.bai", fn);
 		fprintf(stderr, "[bam_index_load] attempting to download the remote index file.\n");
 		download_from_remote(fnidx);
 		idx = bam_index_load_local(fn);
@@ -483,7 +483,7 @@ int bam_index_build2(const char *fn, const char *_fnidx)
 	}
 	if (_fnidx == 0) {
 		fnidx = (char*)calloc(strlen(fn) + 5, 1);
-		strcpy(fnidx, fn); strcat(fnidx, ".bai");
+		snprintf(fnidx, strlen(fn) + 5, "%s.bai", fn);
 	} else fnidx = strdup(_fnidx);
 	fpidx = fopen(fnidx, "wb");
 	if (fpidx == 0) {

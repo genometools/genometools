@@ -1281,9 +1281,10 @@ static void gt_encseq_assign_header_mapspec(GtMapspec *mapspec,
     gt_assert(gt_str_array_size(filenametab) == numofdbfiles);
 
     for (idx = 0; idx < numofdbfiles; idx++) {
-      strcpy(headerptr->firstfilename+offset,
-             gt_str_array_get(filenametab, idx));
-      offset += gt_str_length(gt_str_array_get_str(filenametab, idx))+1;
+      GtStr *filename = gt_str_array_get_str(filenametab, idx);
+      GtUword size = gt_str_length(filename) + 1;
+      memcpy(headerptr->firstfilename + offset, gt_str_get(filename), size);
+      offset += size;
     }
   }
   gt_mapspec_add_uchar(mapspec, headerptr->is64bitptr, 1UL);
@@ -8027,7 +8028,7 @@ int gt_encseq_check_external_twobitencoding_to_file(const char *indexname,
     GtUword numofdbsequences = gt_encseq_num_of_sequences(encseq);
 
     indexnamecopy = gt_malloc(sizeof(char) * (indexname_len+1+1));
-    strcpy(indexnamecopy, indexname);
+    memcpy(indexnamecopy, indexname, indexname_len);
     indexnamecopy[indexname_len] = '2';
     indexnamecopy[indexname_len+1] = '\0';
     if (encseq->sat == GT_ACCESS_TYPE_EQUALLENGTH) {
