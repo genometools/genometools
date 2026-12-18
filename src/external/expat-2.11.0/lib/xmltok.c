@@ -716,6 +716,7 @@ DEFINE_UTF16_TO_UTF16(big2_)
 static bool
 LITTLE2_IS_NMSTRT_CHAR(const ENCODING *enc, const char *p, size_t n) {
   UNUSED_P(enc);
+  UNUSED_P(n); /* only used in assert() */
   assert(n == 4);
   const uint8_t *const source = (const uint8_t *)p;
 
@@ -832,6 +833,7 @@ static const struct normal_encoding internal_little2_encoding
 static bool
 BIG2_IS_NMSTRT_CHAR(const ENCODING *enc, const char *p, size_t n) {
   UNUSED_P(enc);
+  UNUSED_P(n); /* only used in assert() */
   assert(n == 4);
   const uint8_t *const source = (const uint8_t *)p;
 
